@@ -147,6 +147,16 @@ def band(arr, stat="mean"):
 M0 = trees[0]["M0"]
 lpsi_floor = np.log10(M_floor / M0)
 
+def mass_tex(m):
+    """1.8e10 -> '1.8\\times10^{10}\\,M_\\odot' (no rounding to 1 digit)"""
+    e = int(np.floor(np.log10(m))); a = m / 10**e
+    a_str = "" if np.isclose(a, 1) else f"{a:.2g}\\times"
+    return f"{a_str}10^{{{e}}}\\,M_\\odot"
+
+def nz(a):
+    """zero counts -> NaN, so log-scale lines end instead of diving"""
+    a = np.asarray(a, float).copy(); a[a <= 0] = np.nan; return a
+
 ############################# 1. SHMF ###################################
 # dN/dlog(psi), psi = m/M0, 0.2-dex bins (Jiang & vdB 2016)
 
@@ -168,13 +178,15 @@ for arr, col, lab in [(un, "C0", "unevolved ($m_{\\rm acc}/M_0$)"),
         ax.plot(bc[ok], np.where(row[ok] > 0, row[ok], np.nan), color=col,
                 lw=0.6, alpha=0.35)
     c, lo, hi = band(arr)
-    ax.fill_between(bc[ok], lo[ok], hi[ok], color=col, alpha=0.2, lw=0)
-    ax.plot(bc[ok], c[ok], color=col, lw=2, label=lab)
+    ax.fill_between(bc[ok], nz(lo[ok]), nz(hi[ok]), color=col, alpha=0.2,
+                    lw=0)
+    ax.plot(bc[ok], nz(c[ok]), color=col, lw=2, marker="o", ms=3,
+            label=lab)
 ax.set_yscale("log")
 ax.set_xlim(-5, 0)
 ax.set_xlabel(r"$\log(\psi)$,   $\psi = m/M_0$")
 ax.set_ylabel(r"${\rm d}N/{\rm d}\log\psi$")
-ax.set_title(f"SHMF, all orders, $M_0$ = {M0:.1e} M$_\\odot$, "
+ax.set_title(f"SHMF, all orders, $M_0 = {mass_tex(M0)}$, "
              f"z = {zobs:.3f}\nmean of {len(trees)} trees, band: 16-84%")
 ax.legend(frameon=False)
 fig.tight_layout()
@@ -207,8 +219,9 @@ for row in prof:
     ax.plot(xc, np.where(row > 0, row, np.nan), color="C3", lw=0.6,
             alpha=0.35)
 c, lo, hi = band(prof)
-ax.fill_between(xc, lo, hi, color="C3", alpha=0.2, lw=0)
-ax.plot(xc, c, color="C3", lw=2, label=f"subhaloes, $m > {M_floor:.0e}$")
+ax.fill_between(xc, nz(lo), nz(hi), color="C3", alpha=0.2, lw=0)
+ax.plot(xc, nz(c), color="C3", lw=2, marker="o", ms=3,
+        label=f"subhaloes, $m > {mass_tex(M_floor)}$")
 cn = nfw.mean(0)
 ax.plot(xc, cn, color="k", ls="--", lw=1.5, label="host NFW")
 ax.set_xscale("log"); ax.set_yscale("log")
@@ -222,8 +235,8 @@ for row in bias:
     axb.plot(xc, np.where(row > 0, row, np.nan), color="C3", lw=0.6,
              alpha=0.35)
 c, lo, hi = band(bias)
-axb.fill_between(xc, lo, hi, color="C3", alpha=0.2, lw=0)
-axb.plot(xc, c, color="C3", lw=2)
+axb.fill_between(xc, nz(lo), nz(hi), color="C3", alpha=0.2, lw=0)
+axb.plot(xc, nz(c), color="C3", lw=2, marker="o", ms=3)
 axb.axhline(1, color="k", ls="--", lw=1)
 axb.set_yscale("log")
 axb.set_xlabel(r"$x = r/r_{\rm vir}$")
@@ -267,7 +280,7 @@ ax1.set_ylabel(r"$M(t)/M_0$")
 # (log(1+z) = 1), so cosmic time decreases to the right
 ax1.set_xlim(tcos[0], tcos[np.log10(1 + z) <= 1.0].min())
 ax1.set_ylim(0, 1.02)
-ax1.set_title(f"host MAHs, $M_0$ = {M0:.1e} M$_\\odot$ at z = {zobs:.3f}\n"
+ax1.set_title(f"host MAHs, $M_0 = {mass_tex(M0)}$ at z = {zobs:.3f}\n"
               f"{len(trees)} trees, band: 16-84%")
 ax1.legend(frameon=False)
 ax2.set_xlabel(r"$\log(1+z)$")
